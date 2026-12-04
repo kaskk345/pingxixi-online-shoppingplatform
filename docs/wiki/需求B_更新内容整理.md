@@ -9,7 +9,7 @@
 **配套材料**
 
 - 评审正文：[第 4 次阶段性评审报告](第4次阶段性评审报告)（评审范围、实测证据与结论）
-- 讲述版 PPT（12 页）：[.pptx](https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/media/第四周_第四次评审_讲述版.pptx) · [.pdf](https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/media/第四周_第四次评审_讲述版.pdf) · [逐页预览](第4次阶段性评审报告#附汇报-ppt-与逐页预览)
+- 讲述版 PPT（12 页）：[.pptx](https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/media/第四周_第四次评审_讲述版.pptx) · [.pdf](https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/media/第四周_第四次评审_讲述版.pdf) · [逐页预览](第4次阶段性评审报告#附汇报-ppt-与逐页预览)
 - 相关页面：[需求规格说明书](需求规格说明书) · [测试用例与运行说明](测试用例与运行说明) · [返回首页](Home)
 
 ---
@@ -287,6 +287,6 @@ Response: 3   // 实际转移条数
 | 需求条目与验收标准 | `产品订单_ProductBacklog.md` §9.5 本轮新增需求（B 组升级，v1.1 / 2026-11-09） |
 | 功能说明与接口清单 | `README.md`「本轮升级（B.1 订单 / B.2 商品预选）」、核心接口一览 |
 | 实现细节与验证记录 | [第 4 次阶段性评审报告](第4次阶段性评审报告) |
-| 汇报材料 | [第四周_第四次评审_讲述版.pptx](https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/media/第四周_第四次评审_讲述版.pptx)（12 页，[逐页预览](第4次阶段性评审报告#附汇报-ppt-与逐页预览)） |
+| 汇报材料 | [第四周_第四次评审_讲述版.pptx](https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/media/第四周_第四次评审_讲述版.pptx)（12 页，[逐页预览](第4次阶段性评审报告#附汇报-ppt-与逐页预览)） |
 | 代码改动 | 提交 `4d6085b`：feat(订单): 新增B.1订单五状态流转与B.2收藏/购物车多件下单 |
 | 更新文件 | `pingxixi_需求B更新文件\`（33 个文件，含 `文件清单.md`）；压缩包 `pingxixi_需求B更新文件.zip` |

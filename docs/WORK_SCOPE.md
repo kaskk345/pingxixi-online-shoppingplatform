@@ -1,29 +1,34 @@
-# 分工说明 · 前端（丁月诚）
+# 分工说明 · 组长 / 配置主管 / 手动测试（何易）
 
-- 分支：`topic/fe-dingyuecheng`
-- 角色：前端
-- 负责目录：`frontend/`
-- 对应需求：需求 B 前端部分（收藏、购物车、多件下单界面；订单状态展示与商家订单管理）
+- 分支：`topic/lead-heyi`
+- 角色：组长、配置主管、手动测试
+- 负责目录：`docs/`、仓库根目录文档
+- 职责：分支管理、评审材料、手动测试、`topic → develop → master` 合并与发布
 
-## 负责文件（10 个）
+## 负责内容
 
-- `frontend/src/main.js`
-- `frontend/src/router/index.js`
-- `frontend/src/utils/status.js`
-- `frontend/src/views/Cart.vue`
-- `frontend/src/views/CustomerOrders.vue`
-- `frontend/src/views/Favorites.vue`
-- `frontend/src/views/Home.vue`
-- `frontend/src/views/ProductDetail.vue`
-- `frontend/src/views/SellerLayout.vue`
-- `frontend/src/views/seller/OrderManage.vue`
+### 文档（2 个）
+
+- `README.md`
+- `产品订单_ProductBacklog.md`
+
+### 本分支已归档的团队资料
+
+- `docs/git-flow.svg` — 团队 Git Flow 分支流程图（矢量版）
+- `docs/git-flow.png` — 同一张图的 PNG 版（GitHub 可直接预览）
+
+### 配置管理
+
+- 维护 `master`（发布）、`develop`（开发）与 5 个 `topic/*` 分支
+- 汇总：`topic/*` → Pull Request → `develop`
+- 发布：`develop` 测试通过 → `master`
 
 ## 工作边界
 
-- 只修改 `frontend/` 下的文件
-- 后端接口由方浩昱（B.1 订单）、王则凯（B.2 收藏/购物车）维护
-- 测试用例由戴英杰负责，合并发布由何易负责
+- 不直接修改 `backend/`、`frontend/` 业务代码
+- 手动测试发现的问题记录到 `docs/` 并分派给对应负责人
+- 合并前确认各分支构建与测试通过
 
 ## 说明
 
-上述文件已随提交 `4d6085b` 合入 `main`，本分支用于后续前端改动与提交记录留痕。
+上述文档已随提交 `4d6085b` 合入 `main`；本分支用于评审材料、流程图与合并记录留痕。
