@@ -299,7 +299,7 @@ docker run -p 8080:8080 pingxixi:0.4.0
 - 第 4 次成果验收：https://github.com/kaskk345/pingxixi-online-shoppingplatform/wiki/第4次成果验收
 - 第 4 次阶段性评审报告：https://github.com/kaskk345/pingxixi-online-shoppingplatform/wiki/第4次阶段性评审报告
 - 需求 B 升级 · 更新内容整理：https://github.com/kaskk345/pingxixi-online-shoppingplatform/wiki/需求B_更新内容整理
-- 需求规格说明书：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/wiki/需求规格说明书.md
-- 构建部署与接入说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/wiki/构建部署与接入说明.md
-- 测试用例与运行说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/wiki/测试用例与运行说明.md
-- 讲述版 PPT（12 页）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/master/docs/media/第四周_第四次评审_讲述版.pptx
+- 需求规格说明书：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/wiki/需求规格说明书.md
+- 构建部署与接入说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/wiki/构建部署与接入说明.md
+- 测试用例与运行说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/wiki/测试用例与运行说明.md
+- 讲述版 PPT（12 页）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/media/第四周_第四次评审_讲述版.pptx

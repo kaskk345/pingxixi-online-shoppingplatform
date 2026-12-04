@@ -3,7 +3,7 @@
 - 分支：`topic/lead-heyi`
 - 角色：组长、配置主管、手动测试
 - 负责目录：`docs/`、仓库根目录文档
-- 职责：分支管理、评审材料、手动测试、`topic → develop → master` 合并与发布
+- 职责：分支管理、评审材料、手动测试、`topic → develop → main` 合并与发布
 
 ## 负责内容
 
@@ -19,9 +19,9 @@
 
 ### 配置管理
 
-- 维护 `master`（发布）、`develop`（开发）与 5 个 `topic/*` 分支
+- 维护 `main`（发布）、`develop`（开发）与 5 个 `topic/*` 分支
 - 汇总：`topic/*` → Pull Request → `develop`
-- 发布：`develop` 测试通过 → `master`
+- 发布：`develop` 测试通过 → `main`
 
 ## 工作边界
 
