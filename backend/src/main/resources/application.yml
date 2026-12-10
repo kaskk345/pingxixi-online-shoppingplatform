@@ -27,6 +27,19 @@ spring:
 # 图片上传目录（相对工作目录）
 mall:
   upload-dir: uploads
+  # 智能体接入配置（挑战 D · Agent+ / ACP）
+  # api-key 由我方生成并登记到平台「商家接入」页；平台用 Authorization: Bearer <api-key> 调用。
+  # public-base-url 必须是平台服务器能访问到的公网地址（本地联调可先用内网穿透）。
+  agent:
+    # 以下三项建议用环境变量注入（生产环境不要写进配置文件）：
+    #   MALL_AGENT_API_KEY / MALL_AGENT_PUBLIC_BASE_URL / MALL_AGENT_RATE_LIMIT
+    api-key: ${MALL_AGENT_API_KEY:agent-demo-key-2026}
+    version: 2026-11-19
+    name: 拼嘻嘻商城
+    # 必须是调用方（平台服务器）能访问到的地址，否则详情/图片里的绝对 URL 会失效
+    public-base-url: ${MALL_AGENT_PUBLIC_BASE_URL:http://localhost:8080}
+    # 每个调用方每分钟请求上限；<= 0 表示不限流（仅本地压测使用）
+    rate-limit-per-minute: ${MALL_AGENT_RATE_LIMIT:120}
   # 线上支付配置（挑战 C.1）
   # 默认 enabled=false：四个渠道全部走站内「模拟收银台」，无需任何第三方资质即可演示。
   # 若要对接支付宝沙箱：把 enabled 改为 true，并填入沙箱 APPID / 应用私钥 / 支付宝公钥，
