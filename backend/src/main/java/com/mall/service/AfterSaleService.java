@@ -310,6 +310,23 @@ public class AfterSaleService {
                 .refundedAt(LocalDateTime.now())
                 .build());
 
+        // 回写支付单：累计售后退款达到支付金额时置为 REFUNDED；
+        // 部分退款保留 SUCCESS（后续订单项仍可继续退款），并把退款说明写入支付单
+        BigDecimal totalRefunded = refundRepository.sumAmountByOrder(afterSale.getOrderId(), RefundStatus.SUCCESS);
+        if (totalRefunded == null) {
+            totalRefunded = BigDecimal.ZERO;
+        }
+        String refundNote = "售后退款 ¥" + amount.toPlainString() + "（售后单 " + afterSale.getAfterSaleNo() + "）";
+        if (totalRefunded.compareTo(payment.getAmount()) >= 0) {
+            payment.setStatus(PaymentStatus.REFUNDED);
+            payment.setFailReason(refundNote + "，支付金额已全额退回");
+        } else {
+            payment.setFailReason(refundNote + "，累计已退 ¥" + totalRefunded.toPlainString()
+                    + " / 已付 ¥" + payment.getAmount().toPlainString() + "，剩余可退 ¥"
+                    + payment.getAmount().subtract(totalRefunded).toPlainString());
+        }
+        paymentRepository.save(payment);
+
         // 退货 / 退款视为商品退回：库存回滚、销量扣减
         if (afterSale.getProductId() != null) {
             productRepository.findById(afterSale.getProductId()).ifPresent(p -> {
