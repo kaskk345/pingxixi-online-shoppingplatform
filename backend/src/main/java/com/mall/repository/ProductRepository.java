@@ -3,6 +3,8 @@ package com.mall.repository;
 import com.mall.entity.Product;
 import com.mall.entity.enums.ProductStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -28,6 +30,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     /** 可购买且有库存的商品列表（多商品浏览） */
     List<Product> findByStatusInAndStockGreaterThanOrderByCreatedAtDesc(List<ProductStatus> statuses, Integer stock);
+
+    /** 智能体 feed：可购买且有库存的商品分页（页号由调用方从 1-based 转 0-based） */
+    Page<Product> findByStatusInAndStockGreaterThan(List<ProductStatus> statuses, Integer stock, Pageable pageable);
 
     /** 提交意向时行锁读取商品，串行化库存扣减，防止超卖 */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
