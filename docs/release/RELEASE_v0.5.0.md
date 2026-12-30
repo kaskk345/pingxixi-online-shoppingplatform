@@ -13,7 +13,7 @@
 | Docker 镜像 | `pingxixi:0.5.0`（方案 A 单镜像，ID `8e5fb17e2e44`，521 MB，`linux/amd64`） |
 | 交付物 | 源码包 + `pingxixi-0.5.0.tar`（147.1 MB，GitHub Release 附件） |
 
-> 标签 `v0.5.0` 指向 `9bb6b5f`（含挑战 C 功能、售后退款回写修复与 Docker 验收记录）；当前分支 `topic/fe-dingyuecheng` 在标签之后仅多文档入口提交 `f539c46`，另含挑战 D 阶段 1 提交 `6ecc113`（2026-12-10，Agent 商品 feed / 详情），属第 6 次迭代，不计入本版本；由于镜像按当前分支构建，镜像内同时包含挑战 D 阶段 1 接口。
+> 标签 `v0.5.0` 指向 `9bb6b5f`（含挑战 C 功能、售后退款回写修复与 Docker 验收记录）；代码已合并入 `main` / `master` / `develop`：`main` 为 `121c4d8`，`master` 为合并提交 `3106c9c`（PR #1，2026-12-30），`develop` 为合并提交 `3493902`（PR #2，2026-12-30），原 `topic/fe-dingyuecheng` 分支已随 PR 合并删除；标签之后另有文档提交 `f539c46`、`121c4d8`；代码线另含挑战 D 阶段 1 提交 `6ecc113`（2026-12-10，Agent 商品 feed / 详情），属第 6 次迭代，不计入本版本；由于镜像按该代码线构建，镜像内同时包含挑战 D 阶段 1 接口。
 
 ---
 
@@ -341,7 +341,7 @@ docker run -p 8080:8080 pingxixi:0.5.0
 # 访问 http://localhost:8080（买家端 / 卖家后台 / API 同端口）
 ```
 
-> 注意：镜像由 `topic/fe-dingyuecheng` 工作区构建（源码基线 `9959f0f`，与标签 `v0.5.0` 指向的 `9bb6b5f` 源码一致，后者仅多一条验收文档记录），除挑战 C 外还包含尚未合入 `main` 的挑战 D 阶段 1 提交 `6ecc113`（Agent 商品 feed / 详情接口）。
+> 注意：镜像由已合并入 `main` / `master` / `develop` 的代码线构建（源码基线 `9959f0f`，与标签 `v0.5.0` 指向的 `9bb6b5f` 源码一致，后者仅多一条验收文档记录），除挑战 C 外还包含挑战 D 阶段 1 提交 `6ecc113`（Agent 商品 feed / 详情接口），该提交已随分支合并进入 `main` / `master` / `develop`。
 
 ---
 
@@ -349,7 +349,6 @@ docker run -p 8080:8080 pingxixi:0.5.0
 
 | 类别 | 内容 | 计划 |
 | --- | --- | --- |
-| 分支合并 | 挑战 C 代码仅在 `topic/fe-dingyuecheng`，`main` / `master` / `develop` 尚未合并 | 下一轮评审前合入默认分支并重发标签 |
 | 支付网关 | 默认站内模拟支付，未接真实支付宝 / 微信商户号，无异步对账 | 课程环境满足演示；后续接沙箱并补回调验签 |
 | 物流网关 | 轨迹由卖家逐档推进生成，未接真实快递网关 | 已预留替换点，接真实接口后改为订阅推送 |
 | 未支付超时 | 待支付订单不会自动超时关闭 | 下一迭代加定时任务（默认 30 分钟）自动取消并释放库存 |
@@ -379,10 +378,10 @@ docker run -p 8080:8080 pingxixi:0.5.0
 - 第 5 次阶段性评审报告：https://github.com/kaskk345/pingxixi-online-shoppingplatform/wiki/第5次阶段性评审报告
 - 第 5 次评审手动测试文档：https://github.com/kaskk345/pingxixi-online-shoppingplatform/wiki/第5次评审手动测试文档
 - 需求 C 升级 · 更新内容整理：https://github.com/kaskk345/pingxixi-online-shoppingplatform/wiki/需求C_更新内容整理
-- 需求规格说明书：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/topic/fe-dingyuecheng/docs/wiki/需求规格说明书.md
-- 测试用例与运行说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/topic/fe-dingyuecheng/docs/wiki/测试用例与运行说明.md
-- 产品订单（Product Backlog）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/topic/fe-dingyuecheng/产品订单_ProductBacklog.md
-- 冲刺订单（Sprint Backlog）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/topic/fe-dingyuecheng/冲刺订单_SprintBacklog.md
-- 构建部署与接入说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/topic/fe-dingyuecheng/docs/wiki/构建部署与接入说明.md
-- 讲述版 PPT（13 页）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/topic/fe-dingyuecheng/docs/media/第五周_第五次评审_讲述版.pptx
+- 需求规格说明书：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/wiki/需求规格说明书.md
+- 测试用例与运行说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/wiki/测试用例与运行说明.md
+- 产品订单（Product Backlog）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/产品订单_ProductBacklog.md
+- 冲刺订单（Sprint Backlog）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/冲刺订单_SprintBacklog.md
+- 构建部署与接入说明：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/wiki/构建部署与接入说明.md
+- 讲述版 PPT（13 页）：https://github.com/kaskk345/pingxixi-online-shoppingplatform/blob/main/docs/media/第五周_第五次评审_讲述版.pptx
 - 上一版本发布说明：`docs/release/RELEASE_v0.4.0.md`
