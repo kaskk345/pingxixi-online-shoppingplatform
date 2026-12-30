@@ -508,15 +508,15 @@ function shot(slide, file, x, y, w) {
   s.addText("第 4 次阶段性评审 · 2026-11-09 · 4d6085b", { x: 0.76, y: 0.86, w: 6, h: 0.28, fontFace: FB, fontSize: 10, color: "A79E96", margin: 0 });
 
   const rows = [
-    [{ text: "成员", options: { bold: true, color: WHITE } }, { text: "本轮承担", options: { bold: true, color: WHITE } }],
-    ["方浩昱（后端②）", "订单状态机与取消规则、库存回滚、购物车/收藏服务、多件下单事务、接口实测"],
-    ["王则凯（后端①）", "订单/明细/购物车/收藏数据模型与 Repository、订单号规则、卖家订单分页"],
+    [{ text: "成员", options: { bold: true, color: WHITE } }, { text: "本轮承担（每人 4 项 · 20%）", options: { bold: true, color: WHITE } }],
+    ["方浩昱（后端②）", "订单状态机与取消规则、合并下单事务与库存回滚、购物车/收藏服务、接口实测"],
+    ["王则凯（后端①）", "订单/明细/购物车/收藏模型与 Repository、订单号规则、卖家分页、状态机单测"],
     ["丁月诚（前端）", "购物车页、收藏页、客户订单页重构、卖家订单页、入口与路由菜单"],
-    ["戴英杰（测试）", "B.1 状态边界（发货后/完成后禁取消）、B.2 预选链路实测与界面走查"],
-    ["何易（文档/组长）", "需求对齐、评审报告与讲述版 PPT、Wiki 与 README 同步"],
+    ["戴英杰（测试）", "B.1 状态边界、B.2 预选链路、库存一致性实测、四页走查与缺陷复测"],
+    ["何易（文档/组长）", "需求与验收对齐、评审报告与 PPT、Wiki/README 同步、回归与结论汇总"],
   ];
   s.addTable(rows, {
-    x: 0.74, y: 1.24, w: 8.5, colW: [1.7, 6.8], fontFace: FB, fontSize: 7.7,
+    x: 0.74, y: 1.24, w: 8.5, colW: [1.62, 6.88], fontFace: FB, fontSize: 7.7,
     color: "D9D2C8", border: { type: "solid", color: "4A423C", pt: 0.75 },
     fill: { color: "3A332E" }, rowH: 0.34, valign: "middle",
   });
