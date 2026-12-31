@@ -1,14 +1,11 @@
 package com.mall.entity.enums;
 
 /**
- * 售后诉求：客户提交申请时选择，代表「希望怎么处理」。
- * 与商家最终给出的 AfterSaleResult 分开存储。
+ * 售后申请类型：退货或退款。
  */
 public enum AfterSaleType {
-    RETURN_REFUND("退货退款"),
-    REFUND_ONLY("仅退款"),
-    EXCHANGE("换货"),
-    REPAIR("维修");
+    RETURN("退货"),
+    REFUND("退款");
 
     private final String label;
 

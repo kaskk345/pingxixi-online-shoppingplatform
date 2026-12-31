@@ -12,8 +12,7 @@ import java.nio.file.Paths;
 import java.util.UUID;
 
 /**
- * 本地文件存储：商品图片与售后凭证图片共用。
- * 文件落在 mall.upload-dir，对外通过 /uploads/** 静态映射访问。
+ * 文件存储：商品图片与售后问题图片共用同一上传目录（由 /uploads/** 静态映射对外提供）。
  */
 @Service
 public class FileStorageService {
@@ -28,10 +27,7 @@ public class FileStorageService {
         String original = file.getOriginalFilename();
         String ext = "";
         if (original != null && original.contains(".")) {
-            ext = original.substring(original.lastIndexOf('.'));
-        }
-        if (!ext.isEmpty() && !ext.toLowerCase().matches("\\.(png|jpg|jpeg|gif|webp|bmp)")) {
-            throw new BizException("仅支持 png / jpg / jpeg / gif / webp / bmp 图片");
+            ext = original.substring(original.lastIndexOf('.')).toLowerCase();
         }
         String filename = UUID.randomUUID().toString().replace("-", "") + ext;
         try {

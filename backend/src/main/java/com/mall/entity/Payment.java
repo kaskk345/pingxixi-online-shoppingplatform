@@ -9,13 +9,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 支付单：一次订单支付对应一条记录。
- * 订单与支付单 1:N（可重试换渠道），同一时刻只有一条处于待支付。
+ * 在线支付单：一个订单对应一张支付单（订单取消/退款后状态变更，但流水保留可追溯）。
  */
 @Entity
 @Table(name = "payment", indexes = {
         @Index(name = "idx_payment_order", columnList = "orderId"),
-        @Index(name = "idx_payment_no", columnList = "paymentNo")
+        @Index(name = "idx_payment_status", columnList = "status")
 })
 @Getter
 @Setter
@@ -28,8 +27,8 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** 支付流水号：对外展示、回调时作为 out_trade_no */
-    @Column(nullable = false, unique = true, length = 40)
+    /** 支付单号：展示给客户与卖家的交易凭证 */
+    @Column(nullable = false, unique = true, length = 32)
     private String paymentNo;
 
     @Column(nullable = false)
@@ -41,59 +40,42 @@ public class Payment {
     @Column(nullable = false)
     private Long customerId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private PaymentChannel channel;
-
-    /** 支付金额（取自订单金额快照） */
+    /** 支付金额（下单时订单总金额快照） */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private PaymentChannel channel;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PaymentStatus status;
 
-    /** 第三方交易号（支付宝 trade_no / 微信 transaction_id / 银行流水号） */
+    /** 第三方交易流水号（模拟网关返回） */
     @Column(length = 64)
     private String tradeNo;
 
-    /** 支付网关下发的跳转地址：模拟渠道为站内收银台，支付宝为网关 URL */
-    @Column(length = 512)
-    private String payUrl;
-
-    /** 是否走模拟渠道（演示/无第三方资质时） */
-    @Column(nullable = false)
-    @Builder.Default
-    private Boolean mock = true;
-
+    /** 退款说明（取消退款 / 售后退款） */
     @Column(length = 255)
-    private String failReason;
-
-    private LocalDateTime paidAt;
+    private String refundRemark;
 
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
+    private LocalDateTime paidAt;
+
+    private LocalDateTime refundedAt;
 
     @PrePersist
     void prePersist() {
         LocalDateTime now = LocalDateTime.now();
         createdAt = now;
-        updatedAt = now;
         if (status == null) {
-            status = PaymentStatus.CREATED;
-        }
-        if (mock == null) {
-            mock = true;
+            status = PaymentStatus.PENDING;
         }
         if (amount == null) {
             amount = BigDecimal.ZERO;
         }
-    }
-
-    @PreUpdate
-    void preUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 }

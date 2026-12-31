@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: mall-backend
+  # 本机敏感配置放在 application-local.yml（已加入 .gitignore）；文件不存在时自动跳过
+  config:
+    import: optional:classpath:application-local.yml
   # 默认使用 H2 内存数据库，clone 后无需安装 MySQL 即可运行；
   # 切换 MySQL 时，取消 pom.xml 中 mysql 依赖注释，并替换下面的 datasource 配置。
   datasource:
@@ -27,30 +30,25 @@ spring:
 # 图片上传目录（相对工作目录）
 mall:
   upload-dir: uploads
-  # 智能体接入配置（挑战 D · Agent+ / ACP）
-  # api-key 由我方生成并登记到平台「商家接入」页；平台用 Authorization: Bearer <api-key> 调用。
-  # public-base-url 必须是平台服务器能访问到的公网地址（本地联调可先用内网穿透）。
-  agent:
-    # 以下三项建议用环境变量注入（生产环境不要写进配置文件）：
-    #   MALL_AGENT_API_KEY / MALL_AGENT_PUBLIC_BASE_URL / MALL_AGENT_RATE_LIMIT
-    api-key: ${MALL_AGENT_API_KEY:agent-demo-key-2026}
-    version: 2026-11-19
-    name: 拼嘻嘻商城
-    # 必须是调用方（平台服务器）能访问到的地址，否则详情/图片里的绝对 URL 会失效
-    public-base-url: ${MALL_AGENT_PUBLIC_BASE_URL:http://localhost:8080}
-    # 每个调用方每分钟请求上限；<= 0 表示不限流（仅本地压测使用）
-    rate-limit-per-minute: ${MALL_AGENT_RATE_LIMIT:120}
-  # 线上支付配置（挑战 C.1）
-  # 默认 enabled=false：四个渠道全部走站内「模拟收银台」，无需任何第三方资质即可演示。
-  # 若要对接支付宝沙箱：把 enabled 改为 true，并填入沙箱 APPID / 应用私钥 / 支付宝公钥，
-  # notify-url 必须是公网可访问地址（本地可用 natapp / cpolar 等内网穿透）。
-  pay:
-    alipay:
-      enabled: false
-      app-id:
-      gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
-      private-key:
-      alipay-public-key:
-      notify-url: http://localhost:8080/api/customer/payments/alipay/notify
-      return-url: http://localhost:5173/customer/orders
-      subject-prefix: 拼嘻嘻订单
+  # Agent+ 智能体接入（ACP 协议）配置
+  # 敏感值（API Key、大模型密钥）不写入仓库：
+  #   本地开发放在 application-local.yml（已在 .gitignore 中忽略）
+  #   服务器部署用环境变量覆盖，例如 export MALL_ACP_LLM_API_KEY=sk-xxx
+  acp:
+    # 商户鉴权 key：由本组生成，平台调用时放在 Authorization: Bearer 后
+    api-key: ${MALL_ACP_API_KEY:mall-acp-key-2026}
+    # 课程统一协议版本
+    protocol-version: "2026-11-19"
+    # 商城对外基础地址：公网部署时改成真实域名（图片与订单链接依赖它）
+    public-base-url: ${MALL_ACP_PUBLIC_BASE_URL:http://localhost:8080}
+    merchant-name: 小组3·商城
+    group: group-3
+    capabilities: 商品咨询,定制,售后
+    # 商家智能体大模型（DeepSeek，OpenAI 兼容协议）；未配置密钥时自动降级为规则回答
+    llm-enabled: true
+    llm-base-url: ${MALL_ACP_LLM_BASE_URL:https://api.deepseek.com}
+    llm-api-key: ${MALL_ACP_LLM_API_KEY:}
+    llm-model: ${MALL_ACP_LLM_MODEL:deepseek-chat}
+    llm-timeout-ms: 9000
+    # 本地用浏览器直接调试时可改为 false 跳过 API-Version 校验
+    require-api-version: true

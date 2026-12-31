@@ -1,14 +1,15 @@
 package com.mall.entity.enums;
 
 /**
- * 线上支付渠道（挑战 C.1）：
- * 银行卡 / 信用卡为银联卡类支付，支付宝 / 微信支付为第三方支付。
+ * 在线支付渠道：
+ * 1. 银行卡 / 信用卡（银联在线支付）；
+ * 2. 第三方支付：支付宝、微信支付。
  */
 public enum PaymentChannel {
-    ALIPAY("支付宝"),
-    WECHAT("微信支付"),
     BANK_CARD("银行卡"),
-    CREDIT_CARD("信用卡");
+    CREDIT_CARD("信用卡"),
+    ALIPAY("支付宝"),
+    WECHAT("微信支付");
 
     private final String label;
 

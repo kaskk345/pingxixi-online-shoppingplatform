@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拼夕夕 · 商城智能体对话测试</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 "Microsoft YaHei",sans-serif; background:#FBF8F3; color:#2B2622; }
+  .bar { background:linear-gradient(90deg,#1F3864,#B85042); color:#fff; padding:16px 26px; }
+  .bar h1 { margin:0; font-size:22px; }
+  .bar p { margin:4px 0 0; font-size:13px; opacity:.9; }
+  .wrap { max-width:880px; margin:22px auto; padding:0 16px; }
+  .presets { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .chip { background:#fff; border:1px solid #E3DDD4; border-radius:20px; padding:7px 14px; cursor:pointer; font-size:13px; color:#1F3864; }
+  .chip:hover { border-color:#B85042; color:#B85042; }
+  .chat { background:#fff; border:1px solid #E3DDD4; border-radius:10px; padding:18px; min-height:340px; }
+  .msg { margin-bottom:14px; }
+  .msg .who { font-size:12px; font-weight:600; color:#B85042; margin-bottom:4px; }
+  .msg.a .who { color:#1F3864; }
+  .bubble { padding:10px 14px; border-radius:8px; white-space:pre-wrap; }
+  .msg.q .bubble { background:#FBF1EE; }
+  .msg.a .bubble { background:#EEF3FA; }
+  .inputbar { display:flex; gap:10px; margin-top:16px; }
+  input { flex:1; padding:11px 14px; border:1px solid #D8D1C8; border-radius:8px; font:15px "Microsoft YaHei",sans-serif; }
+  button { padding:11px 22px; border:0; border-radius:8px; background:#B85042; color:#fff; font:600 15px "Microsoft YaHei",sans-serif; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .meta { font-size:12px; color:#7A726A; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>拼夕夕 · 商城智能体对话测试</h1>
+  <p>阶段四 POST /api/agent/chat · 接入真实 DeepSeek（deepseek-chat）· 只依据商品档案作答 · product_id=2（陶瓷马克杯 · 手作）</p>
+</div>
+<div class="wrap">
+  <div class="presets">
+    <span class="chip" data-q="这个杯子能刻字吗？工期多久？">定制：这个杯子能刻字吗？工期多久？</span>
+    <span class="chip" data-q="容量多大、能进洗碗机吗？">规格：容量多大、能进洗碗机吗？</span>
+    <span class="chip" data-q="质量问题退货谁承担运费？">售后：质量问题退货谁承担运费？</span>
+    <span class="chip" data-q="上次说的那个能便宜点吗？">多轮：上次说的那个能便宜点吗？</span>
+  </div>
+  <div class="chat" id="chat">
+    <div class="msg a"><div class="who">商城智能体</div><div class="bubble">你好！我是拼夕夕商城智能体，可以回答商品的定制、规格、售后等问题。请点击上方预设问题或直接输入提问。</div></div>
+  </div>
+  <div class="inputbar">
+    <input id="q" placeholder="输入你想问的商品问题，回车发送…">
+    <button id="send">发送</button>
+  </div>
+  <div class="meta">接口：http://127.0.0.1:8080/api/agent/chat ｜ 密钥与版本号由页面自动携带 ｜ 未配密钥时自动降级规则回答</div>
+</div>
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('q');
+const send = document.getElementById('send');
+function add(role, text) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role === 'q' ? 'q' : 'a');
+  d.innerHTML = '<div class="who">' + (role === 'q' ? '我' : '商城智能体') + '</div>';
+  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text;
+  d.appendChild(b); chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+async function ask(q) {
+  if (!q.trim()) return;
+  add('q', q); input.value = ''; send.disabled = true;
+  try {
+    const r = await fetch('http://127.0.0.1:8080/api/agent/chat', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer mall-acp-key-2026', 'API-Version': '2026-11-19',
+                 'Content-Type': 'application/json', 'Idempotency-Key': 'chat-' + Date.now() + Math.random() },
+      body: JSON.stringify({ question: q, context: { product_id: '2' } })
+    });
+    const d = await r.json();
+    add('a', d.answer || JSON.stringify(d));
+  } catch (e) { add('a', '请求失败：' + e.message); }
+  send.disabled = false;
+}
+send.onclick = () => ask(input.value);
+input.onkeydown = e => { if (e.key === 'Enter') ask(input.value); };
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => ask(c.dataset.q));
+</script>
+</body>
+</html>

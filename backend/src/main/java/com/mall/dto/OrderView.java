@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 订单视图：买卖两端共用，附带各节点时间、支付信息与可操作标记。
+ * 订单视图：买卖两端共用，附带各节点时间、支付与物流信息、可操作标记。
  */
 public record OrderView(
         Long id,
@@ -19,20 +19,24 @@ public record OrderView(
         Integer itemCount,
         String status,
         String statusLabel,
+        String payChannel,
+        String payChannelLabel,
+        LocalDateTime paidAt,
+        String logisticsCompany,
+        String logisticsCompanyLabel,
+        String trackingNo,
         String canceledBy,
         String cancelReason,
         List<OrderItemView> items,
         LocalDateTime createdAt,
-        LocalDateTime paidAt,
-        String payChannel,
         LocalDateTime confirmedAt,
         LocalDateTime preparedAt,
         LocalDateTime shippedAt,
         LocalDateTime completedAt,
         LocalDateTime canceledAt,
-        ShippingInfo shipping,
-        boolean payable,
         boolean cancellableByCustomer,
-        boolean cancellableBySeller
+        boolean cancellableBySeller,
+        boolean payable,
+        boolean afterSaleAllowed
 ) {
 }

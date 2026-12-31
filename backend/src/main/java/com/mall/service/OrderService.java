@@ -3,13 +3,13 @@ package com.mall.service;
 import com.mall.common.BizException;
 import com.mall.dto.OrderItemView;
 import com.mall.dto.OrderView;
-import com.mall.dto.ShippingInfo;
 import com.mall.entity.CartItem;
 import com.mall.entity.Order;
 import com.mall.entity.OrderItem;
 import com.mall.entity.Product;
-import com.mall.entity.enums.ExpressCompany;
+import com.mall.entity.enums.LogisticsCompany;
 import com.mall.entity.enums.OrderStatus;
+import com.mall.entity.enums.PaymentChannel;
 import com.mall.entity.enums.ProductStatus;
 import com.mall.repository.CartItemRepository;
 import com.mall.repository.OrderItemRepository;
@@ -33,9 +33,11 @@ import java.util.stream.Collectors;
 /**
  * 订单服务（升级版）：
  * 1. 订单来源为购物车勾选的多件商品，下单即扣减库存并生成价格快照；
- * 2. 状态流转：客户下单 -> 商家确认 -> 备货完成 -> 开始发货 -> 交易完成；
- * 3. 开始发货前客户可取消，交易完成前商家可取消，取消后库存回滚；
- * 4. 交易完成时累计销量。
+ * 2. 状态流转：待支付 -> 已支付 -> 商家确认 -> 备货完成 -> 已发货 -> 已完成；
+ * 3. 下单同时生成待支付支付单，支付成功由 {@link PaymentService} 推进到「已支付」；
+ * 4. 发货必须登记快递公司与运单号，客户可查询物流轨迹；
+ * 5. 开始发货前客户可取消，交易完成前商家可取消，取消后库存回滚、已付款自动退款；
+ * 6. 交易完成时累计销量。
  */
 @Service
 @RequiredArgsConstructor
@@ -48,14 +50,13 @@ public class OrderService {
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final PaymentService paymentService;
-    private final LogisticsService logisticsService;
 
     // ===== 买家端 =====
 
     /** 购物车勾选商品下单（多件商品一个订单） */
     @Transactional
     public OrderView checkoutFromCart(Long customerId, List<Long> itemIds, String buyerName, String buyerPhone,
-                                      String address, String remark, Long addressId) {
+                                      String address, String remark) {
         if (itemIds == null || itemIds.isEmpty()) {
             throw new BizException("请选择要下单的商品");
         }
@@ -107,12 +108,14 @@ public class OrderService {
                 .buyerName(buyerName.trim())
                 .buyerPhone(buyerPhone.trim())
                 .address(address)
-                .addressId(addressId)
                 .remark(remark)
                 .totalAmount(total)
                 .itemCount(itemCount)
-                .status(OrderStatus.PLACED)
+                .status(OrderStatus.PENDING_PAYMENT)
                 .build());
+
+        // 下单即生成待支付支付单，客户可在订单列表选择支付方式完成付款
+        paymentService.createPending(order);
 
         for (OrderItem item : items) {
             item.setOrderId(order.getId());
@@ -168,13 +171,10 @@ public class OrderService {
         return toView(order, orderItemRepository.findByOrderIdOrderByIdAsc(orderId));
     }
 
-    /** 商家确认订单：已支付 -> 商家确认（挑战 C.1：必须先完成线上支付） */
+    /** 商家确认订单：已支付 -> 商家确认（未支付订单不可确认） */
     @Transactional
     public OrderView confirm(Long orderId) {
         Order order = getOrder(orderId);
-        if (order.getStatus() == OrderStatus.PLACED || order.getStatus() == OrderStatus.PENDING_PAY) {
-            throw new BizException("买家尚未完成支付，无法确认订单");
-        }
         requireStatus(order, OrderStatus.PAID, "仅「已支付」的订单可确认");
         order.setStatus(OrderStatus.CONFIRMED);
         order.setConfirmedAt(LocalDateTime.now());
@@ -193,34 +193,30 @@ public class OrderService {
         return toView(order, orderItemRepository.findByOrderIdOrderByIdAsc(orderId));
     }
 
-    /** 开始发货：备货完成 -> 开始发货（此后客户不可取消），同时绑定快递运单 */
+    /** 开始发货：备货完成 -> 已发货，必须登记快递公司与运单号（此后客户不可取消） */
     @Transactional
-    public OrderView ship(Long orderId, ExpressCompany expressCompany, String trackingNo) {
+    public OrderView ship(Long orderId, LogisticsCompany company, String trackingNo) {
         Order order = getOrder(orderId);
-        requireStatus(order, OrderStatus.PREPARED, "仅「备货完成」的订单可开始发货");
+        requireStatus(order, OrderStatus.PREPARED, "仅「备货完成」的订单可发货");
+        if (company == null) {
+            throw new BizException("请选择快递物流服务商");
+        }
+        if (trackingNo == null || trackingNo.trim().length() < 6) {
+            throw new BizException("请填写正确的快递运单号");
+        }
         order.setStatus(OrderStatus.SHIPPED);
         order.setShippedAt(LocalDateTime.now());
-        logisticsService.ship(order, expressCompany, trackingNo);
+        order.setLogisticsCompany(company.name());
+        order.setTrackingNo(trackingNo.trim());
         orderRepository.save(order);
         return toView(order, orderItemRepository.findByOrderIdOrderByIdAsc(orderId));
     }
 
-    /** 更新物流：已揽收 -> 运输中 -> 派送中 -> 已签收 */
-    @Transactional
-    public OrderView advanceLogistics(Long orderId) {
-        Order order = getOrder(orderId);
-        if (order.getStatus() != OrderStatus.SHIPPED) {
-            throw new BizException("订单未处于「开始发货」，无法更新物流");
-        }
-        logisticsService.advance(order);
-        return toView(order, orderItemRepository.findByOrderIdOrderByIdAsc(orderId));
-    }
-
-    /** 交易完成：开始发货 -> 交易完成，累计销量 */
+    /** 交易完成：已发货 -> 已完成，累计销量 */
     @Transactional
     public OrderView complete(Long orderId) {
         Order order = getOrder(orderId);
-        requireStatus(order, OrderStatus.SHIPPED, "仅「开始发货」的订单可标记交易完成");
+        requireStatus(order, OrderStatus.SHIPPED, "仅「已发货」的订单可标记交易完成");
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletedAt(LocalDateTime.now());
         orderRepository.save(order);
@@ -261,14 +257,18 @@ public class OrderService {
         }
     }
 
-    /** 取消订单：置为已取消并回滚库存；已支付的支付单同步退款 */
+    /** 取消订单：置为已取消并回滚库存；已支付的订单自动原路退款 */
     private void doCancel(Order order, String by, String reason) {
+        boolean alreadyPaid = order.getStatus().paid();
         order.setStatus(OrderStatus.CANCELED);
         order.setCanceledBy(by);
         order.setCancelReason(reason);
         order.setCanceledAt(LocalDateTime.now());
         orderRepository.save(order);
-        paymentService.refundByCancel(order.getId());
+        if (alreadyPaid) {
+            paymentService.refundIfPaid(order.getId(),
+                    "订单取消退款（" + ("CUSTOMER".equals(by) ? "客户" : "商家") + "取消）");
+        }
         for (OrderItem item : orderItemRepository.findByOrderIdOrderByIdAsc(order.getId())) {
             productRepository.findById(item.getProductId()).ifPresent(p -> {
                 int stock = (p.getStock() == null ? 0 : p.getStock()) + item.getQuantity();
@@ -290,6 +290,18 @@ public class OrderService {
             }
         }
         throw new BizException("订单号生成失败，请重试");
+    }
+
+    private String paymentChannelLabel(String channel) {
+        if (channel == null) {
+            return null;
+        }
+        for (PaymentChannel c : PaymentChannel.values()) {
+            if (c.name().equals(channel)) {
+                return c.getLabel();
+            }
+        }
+        return channel;
     }
 
     private String firstImage(Product p) {
@@ -321,6 +333,7 @@ public class OrderService {
                 .map(i -> new OrderItemView(i.getId(), i.getProductId(), i.getProductName(),
                         i.getProductImage(), i.getPrice(), i.getQuantity(), i.getSubtotal()))
                 .toList();
+        LogisticsCompany company = LogisticsCompany.of(o.getLogisticsCompany());
         return new OrderView(
                 o.getId(),
                 o.getOrderNo(),
@@ -333,27 +346,25 @@ public class OrderService {
                 o.getItemCount(),
                 o.getStatus().name(),
                 o.getStatus().getLabel(),
+                o.getPayChannel(),
+                paymentChannelLabel(o.getPayChannel()),
+                o.getPaidAt(),
+                o.getLogisticsCompany(),
+                company == null ? o.getLogisticsCompany() : company.getLabel(),
+                o.getTrackingNo(),
                 o.getCanceledBy(),
                 o.getCancelReason(),
                 views,
                 o.getCreatedAt(),
-                o.getPaidAt(),
-                o.getPayChannel(),
                 o.getConfirmedAt(),
                 o.getPreparedAt(),
                 o.getShippedAt(),
                 o.getCompletedAt(),
                 o.getCanceledAt(),
-                o.getExpressCompany() == null ? null : new ShippingInfo(
-                        o.getExpressCompany().name(),
-                        o.getExpressCompany().getLabel(),
-                        o.getTrackingNo(),
-                        o.getLogisticsStatus() == null ? null : o.getLogisticsStatus().name(),
-                        o.getLogisticsStatus() == null ? null : o.getLogisticsStatus().getLabel(),
-                        o.getSignedAt()),
-                o.getStatus().payable(),
                 o.getStatus().cancellableByCustomer(),
-                o.getStatus().cancellableBySeller()
+                o.getStatus().cancellableBySeller(),
+                o.getStatus().payable(),
+                o.getStatus().afterSaleAllowed()
         );
     }
 }

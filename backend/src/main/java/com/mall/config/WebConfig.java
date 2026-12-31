@@ -1,6 +1,6 @@
 package com.mall.config;
 
-import com.mall.agent.web.AgentAuthInterceptor;
+import com.mall.acp.AcpProtocolInterceptor;
 import com.mall.auth.AuthInterceptor;
 import com.mall.auth.CustomerInterceptor;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,17 +17,16 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final AuthInterceptor authInterceptor;
     private final CustomerInterceptor customerInterceptor;
-    private final AgentAuthInterceptor agentAuthInterceptor;
+    private final AcpProtocolInterceptor acpProtocolInterceptor;
 
     @Value("${mall.upload-dir:uploads}")
     private String uploadDir;
 
-    public WebConfig(AuthInterceptor authInterceptor,
-                     CustomerInterceptor customerInterceptor,
-                     AgentAuthInterceptor agentAuthInterceptor) {
+    public WebConfig(AuthInterceptor authInterceptor, CustomerInterceptor customerInterceptor,
+                     AcpProtocolInterceptor acpProtocolInterceptor) {
         this.authInterceptor = authInterceptor;
         this.customerInterceptor = customerInterceptor;
-        this.agentAuthInterceptor = agentAuthInterceptor;
+        this.acpProtocolInterceptor = acpProtocolInterceptor;
     }
 
     @Override
@@ -38,11 +37,10 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(customerInterceptor)
                 .addPathPatterns("/api/customer/**")
                 .excludePathPatterns("/api/customer/login", "/api/customer/register",
-                        // 支付宝异步通知由支付宝服务器发起，不带客户 token
-                        "/api/customer/payments/alipay/notify");
-        // 智能体接口走独立的 Bearer 鉴权；发现文档 /.well-known/acp.json 不在拦截范围内
-        registry.addInterceptor(agentAuthInterceptor)
-                .addPathPatterns("/api/agent/**");
+                        "/api/customer/send-code", "/api/customer/login-by-phone");
+        // ACP 智能体接入接口：统一校验 Bearer 鉴权与 API-Version
+        registry.addInterceptor(acpProtocolInterceptor)
+                .addPathPatterns("/api/agent/**", "/carts", "/carts/**", "/checkout_sessions", "/checkout_sessions/**");
     }
 
     @Override

@@ -1,44 +1,39 @@
 package com.mall.dto;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 售后单视图：买卖两端共用，附带协商记录与退款信息。
+ * 售后申请视图：买卖两端共用。
  */
 public record AfterSaleView(
         Long id,
-        String afterSaleNo,
+        String requestNo,
         Long orderId,
         String orderNo,
         Long orderItemId,
+        Long productId,
         String productName,
         String productImage,
-        BigDecimal itemAmount,
-        Integer quantity,
+        Long customerId,
+        String buyerName,
+        String buyerPhone,
         String type,
         String typeLabel,
+        Integer quantity,
         String title,
         String description,
         List<String> images,
         String status,
         String statusLabel,
-        String result,
-        String resultLabel,
-        BigDecimal refundAmount,
+        String resultType,
+        String resultTypeLabel,
+        String resultRemark,
         String sellerReply,
-        String returnExpressCompany,
-        String returnExpressCompanyLabel,
-        String returnTrackingNo,
-        LocalDateTime returnShippedAt,
-        LocalDateTime appliedAt,
-        LocalDateTime handledAt,
-        LocalDateTime completedAt,
-        List<AfterSaleLogView> logs,
-        RefundView refund,
-        boolean cancellable,
-        boolean canShipBack,
-        boolean canReceive
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt,
+        LocalDateTime repliedAt,
+        LocalDateTime finishedAt,
+        boolean closable
 ) {
 }

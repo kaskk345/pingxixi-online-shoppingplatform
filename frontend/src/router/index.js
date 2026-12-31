@@ -8,10 +8,8 @@ const routes = [
   { path: '/customer/login', name: 'customerLogin', component: () => import('../views/CustomerLogin.vue') },
   { path: '/customer/register', name: 'customerRegister', component: () => import('../views/CustomerRegister.vue') },
   { path: '/customer/orders', name: 'customerOrders', component: () => import('../views/CustomerOrders.vue') },
-  { path: '/pay/:paymentNo', name: 'pay', component: () => import('../views/Pay.vue') },
-  { path: '/customer/addresses', name: 'customerAddresses', component: () => import('../views/CustomerAddress.vue') },
-  { path: '/customer/after-sales', name: 'customerAfterSales', component: () => import('../views/CustomerAfterSale.vue') },
-  { path: '/logistics/:orderId', name: 'logistics', component: () => import('../views/Logistics.vue') },
+  { path: '/customer/addresses', name: 'customerAddresses', component: () => import('../views/CustomerAddresses.vue') },
+  { path: '/customer/after-sales', name: 'customerAfterSales', component: () => import('../views/AfterSales.vue') },
   { path: '/cart', name: 'cart', component: () => import('../views/Cart.vue') },
   { path: '/favorites', name: 'favorites', component: () => import('../views/Favorites.vue') },
   {
@@ -45,16 +43,9 @@ router.beforeEach((to) => {
   if (to.path.startsWith('/seller')) {
     if (!localStorage.getItem('token')) return '/login'
   }
-  if (
-    to.path.startsWith('/customer/orders') ||
-    to.path.startsWith('/customer/addresses') ||
-    to.path.startsWith('/customer/after-sales') ||
-    to.path.startsWith('/logistics/') ||
-    to.path.startsWith('/pay/') ||
-    to.path === '/cart' ||
-    to.path === '/favorites'
-  ) {
-    if (!localStorage.getItem('customerToken')) return '/customer/login'
+  const customerPrivate = ['/customer/orders', '/customer/addresses', '/customer/after-sales', '/cart', '/favorites']
+  if (customerPrivate.some((p) => to.path.startsWith(p)) && !localStorage.getItem('customerToken')) {
+    return '/customer/login'
   }
   return true
 })

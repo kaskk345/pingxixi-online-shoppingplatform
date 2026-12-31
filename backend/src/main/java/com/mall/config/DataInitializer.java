@@ -1,13 +1,13 @@
 package com.mall.config;
 
-import com.mall.entity.Address;
 import com.mall.entity.Category;
 import com.mall.entity.Customer;
+import com.mall.entity.CustomerAddress;
 import com.mall.entity.Product;
 import com.mall.entity.Seller;
 import com.mall.entity.enums.ProductStatus;
-import com.mall.repository.AddressRepository;
 import com.mall.repository.CategoryRepository;
+import com.mall.repository.CustomerAddressRepository;
 import com.mall.repository.CustomerRepository;
 import com.mall.repository.ProductRepository;
 import com.mall.repository.SellerRepository;
@@ -29,7 +29,7 @@ public class DataInitializer implements CommandLineRunner {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final CustomerRepository customerRepository;
-    private final AddressRepository addressRepository;
+    private final CustomerAddressRepository addressRepository;
 
     @Override
     public void run(String... args) {
@@ -69,27 +69,30 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (customerRepository.count() == 0) {
-            customerRepository.save(Customer.builder()
+            Customer buyer = customerRepository.save(Customer.builder()
                     .username("buyer1")
                     .password(encoder.encode("123456"))
                     .phone("13800000001")
-                    .defaultAddress("华东师范大学")
+                    .defaultAddress("上海市普陀区中山北路 3663 号 华东师范大学 5 舍 302")
+                    .build());
+            // 演示客户预置两个收货地址，其中一个默认地址
+            addressRepository.save(CustomerAddress.builder()
+                    .customerId(buyer.getId())
+                    .receiverName("买家一号")
+                    .phone("13800000001")
+                    .address("上海市普陀区中山北路 3663 号 华东师范大学 5 舍 302")
+                    .tag("学校")
+                    .defaultFlag(true)
+                    .build());
+            addressRepository.save(CustomerAddress.builder()
+                    .customerId(buyer.getId())
+                    .receiverName("买家一号")
+                    .phone("13800000001")
+                    .address("上海市闵行区东川路 500 号 公司前台")
+                    .tag("公司")
+                    .defaultFlag(false)
                     .build());
         }
-
-        // 挑战 C.2：给演示客户准备一条默认收货地址
-        customerRepository.findByUsername("buyer1").ifPresent(c -> {
-            if (addressRepository.countByCustomerId(c.getId()) == 0) {
-                addressRepository.save(Address.builder()
-                        .customerId(c.getId())
-                        .receiverName(c.getUsername())
-                        .receiverPhone(c.getPhone())
-                        .region("上海市普陀区")
-                        .detail("中山北路3663号 华东师范大学")
-                        .isDefault(true)
-                        .build());
-            }
-        });
     }
 
     private void initCategories() {
