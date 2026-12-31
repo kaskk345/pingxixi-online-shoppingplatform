@@ -5,35 +5,46 @@
         <el-option v-for="(label, key) in afterSaleStatus" :key="key" :label="label" :value="key" />
       </el-select>
       <el-button @click="load">刷新</el-button>
-      <el-tag type="warning" style="margin-left: 12px">流程：待处理 → 协商中 → 退货中 / 已完成 / 已拒绝</el-tag>
+      <el-tag type="warning" style="margin-left: 12px">
+        流程：客户提交 → 商家线下协商并回复 → 登记处理结果（退货 / 退款）或驳回
+      </el-tag>
     </div>
 
-    <el-table :data="list" border>
-      <el-table-column prop="afterSaleNo" label="售后单号" width="190" />
-      <el-table-column label="商品" min-width="200">
+    <el-table :data="list" border empty-text="暂无售后申请">
+      <el-table-column label="售后单号" width="190">
         <template #default="{ row }">
-          <div class="item">
-            <el-image v-if="row.productImage" :src="row.productImage" class="thumb" fit="cover" />
-            <span>{{ row.productName }}</span>
-          </div>
+          <el-button link type="primary" @click="open(row)">{{ row.requestNo }}</el-button>
         </template>
       </el-table-column>
-      <el-table-column prop="orderNo" label="订单号" width="180" />
-      <el-table-column label="类型" width="100">
-        <template #default="{ row }">{{ row.typeLabel }}</template>
+      <el-table-column label="商品" min-width="180">
+        <template #default="{ row }">
+          <div>{{ row.productName }}</div>
+          <span class="sub">数量 {{ row.quantity }} · 订单 {{ row.orderNo }}</span>
+        </template>
       </el-table-column>
-      <el-table-column prop="title" label="问题标题" min-width="160" />
-      <el-table-column label="状态" width="100">
+      <el-table-column label="客户" width="130">
+        <template #default="{ row }">
+          <div>{{ row.buyerName }}</div>
+          <span class="sub">{{ row.buyerPhone }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="类型" width="80">
+        <template #default="{ row }">
+          <el-tag size="small" :type="row.type === 'RETURN' ? 'warning' : 'danger'" effect="plain">{{ row.typeLabel }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="title" label="问题标题" min-width="160" show-overflow-tooltip />
+      <el-table-column label="状态" width="95">
         <template #default="{ row }">
           <el-tag :type="afterSaleStatusType[row.status]">{{ row.statusLabel }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="申请时间" width="170">
-        <template #default="{ row }">{{ fmt(row.appliedAt) }}</template>
+      <el-table-column label="申请时间" width="165">
+        <template #default="{ row }">{{ fmt(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="130">
+      <el-table-column label="操作" width="90">
         <template #default="{ row }">
-          <el-button size="small" type="primary" link @click="openDetail(row)">处理</el-button>
+          <el-button size="small" link type="primary" @click="open(row)">处理</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -47,90 +58,78 @@
       @current-change="handlePageChange"
     />
 
-    <el-dialog v-model="detailVisible" title="售后处理" width="680px">
-      <template v-if="detail">
-        <div class="head">
-          <el-tag :type="afterSaleStatusType[detail.status]" size="large">{{ detail.statusLabel }}</el-tag>
-          <span class="no">{{ detail.afterSaleNo }}</span>
-        </div>
-
-        <div class="item box">
-          <el-image v-if="detail.productImage" :src="detail.productImage" class="thumb" fit="cover" />
-          <div class="info">
-            <div class="name">{{ detail.productName }}</div>
-            <div class="meta">订单 {{ detail.orderNo }} · ¥ {{ detail.itemAmount }} × {{ detail.quantity }}</div>
-          </div>
-        </div>
-
-        <el-descriptions :column="1" border size="small" class="desc">
-          <el-descriptions-item label="客户诉求">{{ detail.typeLabel }}</el-descriptions-item>
-          <el-descriptions-item label="问题标题">{{ detail.title }}</el-descriptions-item>
-          <el-descriptions-item label="问题描述">{{ detail.description || '—' }}</el-descriptions-item>
-          <el-descriptions-item v-if="detail.returnTrackingNo" label="退货物流">
-            {{ detail.returnExpressCompanyLabel }} {{ detail.returnTrackingNo }}
+    <el-dialog v-model="visible" title="售后处理" width="680px">
+      <template v-if="current">
+        <el-descriptions :column="2" border size="small" class="desc">
+          <el-descriptions-item label="售后单号">{{ current.requestNo }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="afterSaleStatusType[current.status]" size="small">{{ current.statusLabel }}</el-tag>
           </el-descriptions-item>
-          <el-descriptions-item v-if="detail.resultLabel" label="已定结果">{{ detail.resultLabel }}</el-descriptions-item>
-          <el-descriptions-item v-if="detail.refundAmount" label="退款金额">¥ {{ detail.refundAmount }}</el-descriptions-item>
+          <el-descriptions-item label="订单号">{{ current.orderNo }}</el-descriptions-item>
+          <el-descriptions-item label="申请类型">{{ current.typeLabel }} × {{ current.quantity }}</el-descriptions-item>
+          <el-descriptions-item label="客户">{{ current.buyerName }}</el-descriptions-item>
+          <el-descriptions-item label="联系电话">{{ current.buyerPhone }}</el-descriptions-item>
+          <el-descriptions-item label="商品" :span="2">{{ current.productName }}</el-descriptions-item>
+          <el-descriptions-item label="问题标题" :span="2">{{ current.title }}</el-descriptions-item>
+          <el-descriptions-item label="问题描述" :span="2">{{ current.description }}</el-descriptions-item>
+          <el-descriptions-item v-if="current.resultTypeLabel" label="处理结果" :span="2">
+            <el-tag type="success" size="small">{{ current.resultTypeLabel }}</el-tag>
+            <span class="remark">{{ current.resultRemark || '' }}</span>
+          </el-descriptions-item>
         </el-descriptions>
 
-        <div v-if="detail.images && detail.images.length" class="images">
-          <div class="sub-title">凭证图片</div>
+        <div v-if="current.images.length" class="images">
+          <div class="label">客户上传的问题图片</div>
           <el-image
-            v-for="(img, i) in detail.images"
-            :key="i"
+            v-for="(img, idx) in current.images"
+            :key="idx"
             :src="img"
+            :preview-src-list="current.images"
+            :initial-index="idx"
             class="proof"
             fit="cover"
-            :preview-src-list="detail.images"
-            :initial-index="i"
           />
         </div>
 
-        <div class="sub-title">协商记录</div>
-        <el-timeline>
-          <el-timeline-item
-            v-for="log in detail.logs"
-            :key="log.id"
-            :timestamp="fmt(log.createdAt)"
-            :type="logType(log.role)"
-          >
-            <span class="role">{{ roleLabel(log.role) }}</span>{{ log.content }}
-          </el-timeline-item>
-        </el-timeline>
+        <div class="reply">
+          <div class="label">协商记录</div>
+          <pre v-if="current.sellerReply" class="reply-text">{{ current.sellerReply }}</pre>
+          <p v-else class="sub">暂无协商记录。</p>
+        </div>
 
-        <template v-if="detail.status === 'PENDING' || detail.status === 'NEGOTIATING'">
-          <div class="sub-title">协商回复</div>
-          <el-input v-model="reply" type="textarea" :rows="2" placeholder="回复客户（线下协商结论）" maxlength="500" />
-          <el-button class="mt" type="primary" plain :loading="acting" @click="doReply">发送回复</el-button>
+        <template v-if="current.closable">
+          <el-divider content-position="left">线下协商后回复客户</el-divider>
+          <el-input
+            v-model="replyContent"
+            type="textarea"
+            :rows="2"
+            maxlength="300"
+            show-word-limit
+            placeholder="如：已与客户电话协商，同意退货，请寄回后为您退款"
+          />
+          <div class="row">
+            <el-button type="primary" :loading="submitting" @click="submitReply">发送协商回复</el-button>
+          </div>
 
-          <div class="sub-title mt">给出处理结果</div>
-          <el-form :model="resolveForm" label-width="90px">
-            <el-form-item label="结果">
-              <el-select v-model="resolveForm.result" style="width: 100%">
-                <el-option v-for="(label, key) in afterSaleResult" :key="key" :label="label" :value="key" />
-              </el-select>
-            </el-form-item>
-            <el-form-item v-if="needRefund" label="退款金额">
-              <el-input-number
-                v-model="resolveForm.refundAmount"
-                :min="0"
-                :max="Number(detail.itemAmount)"
-                :precision="2"
-                :step="1"
-                style="width: 100%"
-              />
-              <div class="hint">默认退该商品金额 ¥{{ detail.itemAmount }}，可调整，不超过可退余额</div>
-            </el-form-item>
-            <el-form-item label="处理说明">
-              <el-input v-model="resolveForm.reply" type="textarea" :rows="2" placeholder="处理说明（可选）" />
-            </el-form-item>
-          </el-form>
-          <el-button type="success" :loading="acting" @click="doResolve">提交结果</el-button>
-        </template>
-
-        <template v-if="detail.status === 'RETURNING'">
-          <div class="sub-title mt">确认收到退货后，系统将执行退款并完成售后</div>
-          <el-button type="success" :loading="acting" @click="doReceive">确认收到退货并退款</el-button>
+          <el-divider content-position="left">登记处理结果</el-divider>
+          <div class="row">
+            <el-radio-group v-model="resultType">
+              <el-radio value="RETURN">退货</el-radio>
+              <el-radio value="REFUND">退款（自动退回支付渠道）</el-radio>
+            </el-radio-group>
+          </div>
+          <el-input
+            v-model="resultRemark"
+            type="textarea"
+            :rows="2"
+            maxlength="300"
+            placeholder="处理说明（可选）"
+            class="remark-input"
+          />
+          <div class="row">
+            <el-button type="success" :loading="submitting" @click="submitResolve">确认处理结果</el-button>
+            <el-button type="danger" plain :loading="submitting" @click="submitReject">驳回申请</el-button>
+          </div>
         </template>
       </template>
     </el-dialog>
@@ -138,40 +137,26 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../../api'
-import { afterSaleStatus, afterSaleStatusType, afterSaleResult } from '../../utils/status'
+import { afterSaleStatus, afterSaleStatusType } from '../../utils/status'
 
 const list = ref([])
 const status = ref('')
 const page = ref(1)
 const size = ref(20)
 const total = ref(0)
-const detailVisible = ref(false)
-const detail = ref(null)
-const reply = ref('')
-const acting = ref(false)
-const resolveForm = ref({ result: 'REFUND_ONLY', refundAmount: 0, reply: '' })
 
-const needRefund = computed(() =>
-  ['RETURN_REFUND', 'REFUND_ONLY'].includes(resolveForm.value.result)
-)
+const visible = ref(false)
+const current = ref(null)
+const submitting = ref(false)
+const replyContent = ref('')
+const resultType = ref('REFUND')
+const resultRemark = ref('')
 
 function fmt(v) {
   return v ? String(v).replace('T', ' ').slice(0, 19) : ''
-}
-
-function roleLabel(role) {
-  if (role === 'CUSTOMER') return '客户：'
-  if (role === 'SELLER') return '商家：'
-  return '系统：'
-}
-
-function logType(role) {
-  if (role === 'CUSTOMER') return 'primary'
-  if (role === 'SELLER') return 'warning'
-  return 'info'
 }
 
 async function load() {
@@ -192,68 +177,78 @@ function handlePageChange(p) {
   load()
 }
 
-async function openDetail(row) {
-  detail.value = await http.get(`/seller/after-sales/${row.id}`)
-  reply.value = ''
-  resolveForm.value = {
-    result: 'REFUND_ONLY',
-    refundAmount: Number(detail.value.itemAmount || 0),
-    reply: ''
-  }
-  detailVisible.value = true
+function open(row) {
+  current.value = row
+  replyContent.value = ''
+  resultType.value = row.type || 'REFUND'
+  resultRemark.value = ''
+  visible.value = true
 }
 
-async function refreshDetail() {
-  detail.value = await http.get(`/seller/after-sales/${detail.value.id}`)
+async function refreshCurrent(res) {
+  current.value = res
   await load()
 }
 
-async function doReply() {
-  if (!reply.value.trim()) return ElMessage.warning('请填写回复内容')
-  acting.value = true
+async function submitReply() {
+  if (!replyContent.value.trim()) return ElMessage.warning('请填写协商内容')
+  submitting.value = true
   try {
-    await http.post(`/seller/after-sales/${detail.value.id}/reply`, { content: reply.value.trim() })
-    ElMessage.success('已回复，状态转为协商中')
-    reply.value = ''
-    await refreshDetail()
+    const res = await http.post(`/seller/after-sales/${current.value.id}/reply`, {
+      content: replyContent.value.trim()
+    })
+    ElMessage.success('回复已发送，客户可在「我的售后」查看')
+    replyContent.value = ''
+    await refreshCurrent(res)
   } catch (e) {
-    /* 拦截器已提示 */
+    /* 拦截器已提示错误 */
   } finally {
-    acting.value = false
+    submitting.value = false
   }
 }
 
-async function doResolve() {
-  await ElMessageBox.confirm(`确认按「${afterSaleResult[resolveForm.value.result]}」处理该售后？`, '处理结果', {
+async function submitResolve() {
+  const label = resultType.value === 'RETURN' ? '退货' : '退款'
+  await ElMessageBox.confirm(
+    resultType.value === 'REFUND'
+      ? '确认按「退款」处理？系统会把对应支付单置为已退款。'
+      : '确认按「退货」处理？',
+    '处理结果确认',
+    { type: 'warning' }
+  )
+  submitting.value = true
+  try {
+    const res = await http.post(`/seller/after-sales/${current.value.id}/resolve`, {
+      resultType: resultType.value,
+      remark: resultRemark.value.trim()
+    })
+    ElMessage.success(`已登记处理结果：${label}`)
+    await refreshCurrent(res)
+  } catch (e) {
+    /* 拦截器已提示错误 */
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function submitReject() {
+  const { value } = await ElMessageBox.prompt('请填写驳回原因（可选）', '驳回售后申请', {
+    inputPlaceholder: '如：商品已超出售后时效',
+    confirmButtonText: '确认驳回',
+    cancelButtonText: '返回',
     type: 'warning'
   })
-  acting.value = true
+  submitting.value = true
   try {
-    await http.post(`/seller/after-sales/${detail.value.id}/resolve`, {
-      result: resolveForm.value.result,
-      refundAmount: needRefund.value ? resolveForm.value.refundAmount : null,
-      reply: resolveForm.value.reply
+    const res = await http.post(`/seller/after-sales/${current.value.id}/reject`, {
+      remark: value || ''
     })
-    ElMessage.success('处理结果已提交')
-    await refreshDetail()
+    ElMessage.success('已驳回该售后申请')
+    await refreshCurrent(res)
   } catch (e) {
-    /* 拦截器已提示 */
+    /* 拦截器已提示错误 */
   } finally {
-    acting.value = false
-  }
-}
-
-async function doReceive() {
-  await ElMessageBox.confirm('确认已收到退货？确认后将执行退款并完成售后。', '确认收货', { type: 'warning' })
-  acting.value = true
-  try {
-    await http.post(`/seller/after-sales/${detail.value.id}/receive`)
-    ElMessage.success('退款已执行，售后完成')
-    await refreshDetail()
-  } catch (e) {
-    /* 拦截器已提示 */
-  } finally {
-    acting.value = false
+    submitting.value = false
   }
 }
 
@@ -262,19 +257,13 @@ onMounted(load)
 
 <style scoped>
 .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-.item { display: flex; align-items: center; gap: 10px; }
-.thumb { width: 44px; height: 44px; border-radius: 6px; flex: none; }
+.sub { display: block; font-size: 12px; color: #8a8178; margin-top: 4px; }
 .pager { margin-top: 16px; justify-content: center; }
-.head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.no { color: #8a8178; font-size: 13px; }
-.box { padding: 12px; background: #fdfbf8; border-radius: 8px; margin-bottom: 14px; }
-.name { color: #2b2622; }
-.meta { font-size: 12px; color: #8a8178; margin-top: 4px; }
-.desc { margin-bottom: 16px; }
-.images { margin-bottom: 16px; }
-.proof { width: 84px; height: 84px; border-radius: 6px; margin-right: 8px; border: 1px solid #f0e9e0; }
-.sub-title { font-weight: 600; color: #6b625b; margin: 8px 0 10px; }
-.role { color: #b85042; font-weight: 600; }
-.mt { margin-top: 12px; }
-.hint { font-size: 12px; color: #a29890; margin-top: 4px; }
+.desc { margin-bottom: 14px; }
+.images .label, .reply .label { font-size: 13px; color: #8a8178; margin-bottom: 8px; }
+.proof { width: 96px; height: 96px; border-radius: 8px; margin-right: 10px; }
+.reply-text { white-space: pre-wrap; background: #fdfbf8; border: 1px solid #f0e7dc; border-radius: 8px; padding: 12px; font-size: 13px; color: #5c534c; font-family: inherit; line-height: 1.7; margin: 0 0 8px; }
+.row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.remark-input { margin-top: 10px; }
+.remark { margin-left: 8px; color: #5c534c; }
 </style>

@@ -1,18 +1,16 @@
 package com.mall.entity.enums;
 
 /**
- * 售后单状态机（独立于订单状态机）：
- *
- *   提交申请 -> 待处理 --(商家回复)--> 协商中 --(商家给出结果)--> 退货中 / 已完成 / 已拒绝
- *   待处理 / 协商中 --(客户撤销)--> 已撤销
- *   退货中 --(商家确认收到退货)--> 已完成
+ * 售后处理状态：
+ *   待处理 --(商家回复)--> 协商中 --(商家给出处理结果)--> 已解决
+ *                              \--(商家驳回)--> 已驳回
+ *   客户可在「待处理 / 协商中」撤销申请。
  */
 public enum AfterSaleStatus {
     PENDING("待处理"),
     NEGOTIATING("协商中"),
-    RETURNING("退货中"),
-    COMPLETED("已完成"),
-    REJECTED("已拒绝"),
+    RESOLVED("已解决"),
+    REJECTED("已驳回"),
     CANCELED("已撤销");
 
     private final String label;
@@ -25,13 +23,7 @@ public enum AfterSaleStatus {
         return label;
     }
 
-    /** 进行中：同一订单项不允许并存 */
-    public boolean active() {
-        return this == PENDING || this == NEGOTIATING || this == RETURNING;
-    }
-
-    /** 客户可撤销：商家给出结果前 */
-    public boolean cancellable() {
+    public boolean closable() {
         return this == PENDING || this == NEGOTIATING;
     }
 }

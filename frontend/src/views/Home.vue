@@ -11,6 +11,8 @@
           <el-button link @click="$router.push('/cart')">购物车<el-badge v-if="cartCount" :value="cartCount" class="cart-badge" /></el-button>
           <el-button link @click="$router.push('/favorites')">我的收藏</el-button>
           <el-button link @click="$router.push('/customer/orders')">我的订单</el-button>
+          <el-button link @click="$router.push('/customer/after-sales')">我的售后</el-button>
+          <el-button link @click="$router.push('/customer/addresses')">收货地址</el-button>
           <el-button link @click="logout">退出</el-button>
         </template>
         <el-button v-else link @click="$router.push('/customer/login')">客户登录</el-button>

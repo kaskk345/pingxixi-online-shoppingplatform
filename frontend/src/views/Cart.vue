@@ -87,26 +87,32 @@
     <el-dialog v-model="checkoutVisible" title="确认订单" width="520px">
       <el-form :model="form" label-width="80px">
         <el-form-item label="收货地址">
-          <div class="addr-field">
+          <div class="addr-row">
             <el-select
-              v-if="addresses.length"
-              v-model="form.addressId"
-              style="width: 100%"
-              placeholder="请选择收货地址"
+              v-model="addressId"
+              placeholder="手动填写收货信息"
+              clearable
+              style="flex: 1"
+              @change="onAddressChange"
             >
               <el-option
                 v-for="a in addresses"
                 :key="a.id"
-                :label="`${a.receiverName} ${a.receiverPhone} ${a.fullAddress}${a.isDefault ? '（默认）' : ''}`"
                 :value="a.id"
+                :label="`${a.receiverName} ${a.phone} ${a.address}${a.defaultFlag ? '（默认）' : ''}`"
               />
             </el-select>
-            <div v-else class="no-addr">
-              还没有收货地址，请先
-              <el-link type="danger" @click="goAddresses">新增地址</el-link>
-            </div>
-            <el-button link type="primary" class="manage" @click="goAddresses">管理地址</el-button>
+            <el-button link type="primary" @click="$router.push('/customer/addresses')">管理</el-button>
           </div>
+        </el-form-item>
+        <el-form-item label="收货人">
+          <el-input v-model="form.buyerName" :disabled="!!addressId" placeholder="请输入收货人姓名" />
+        </el-form-item>
+        <el-form-item label="联系电话">
+          <el-input v-model="form.buyerPhone" :disabled="!!addressId" placeholder="请输入 11 位手机号" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="详细地址">
+          <el-input v-model="form.address" :disabled="!!addressId" placeholder="请输入收货地址" />
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="备注（可选）" />
@@ -131,18 +137,20 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../api'
 
 const router = useRouter()
+const route = useRoute()
 const items = ref([])
 const selected = ref([])
 const tableRef = ref()
 const checkoutVisible = ref(false)
 const submitting = ref(false)
 const addresses = ref([])
-const form = ref({ addressId: null, remark: '' })
+const addressId = ref(null)
+const form = ref({ buyerName: '', buyerPhone: '', address: '', remark: '' })
 
 const total = computed(() =>
   selected.value.reduce((sum, row) => sum + Number(row.subtotal || 0), 0).toFixed(2)
@@ -183,28 +191,44 @@ async function toFavorites() {
 }
 
 async function openCheckout() {
+  const me = await http.get('/customer/me')
   addresses.value = await http.get('/customer/addresses')
-  const preferred = addresses.value.find((a) => a.isDefault) || addresses.value[0]
-  form.value = { addressId: preferred ? preferred.id : null, remark: '' }
+  form.value = {
+    buyerName: me.username || '',
+    buyerPhone: me.phone || '',
+    address: me.defaultAddress || '',
+    remark: ''
+  }
+  const def = addresses.value.find((a) => a.defaultFlag) || addresses.value[0]
+  addressId.value = def ? def.id : null
+  if (def) onAddressChange(def.id)
   checkoutVisible.value = true
 }
 
-function goAddresses() {
-  checkoutVisible.value = false
-  router.push('/customer/addresses')
+/** 选择地址簿中的地址时自动带出收货信息；清空则手动填写 */
+function onAddressChange(id) {
+  const addr = addresses.value.find((a) => a.id === id)
+  if (!addr) return
+  form.value.buyerName = addr.receiverName
+  form.value.buyerPhone = addr.phone
+  form.value.address = addr.address
 }
 
 async function submitOrder() {
-  if (!form.value.addressId) return ElMessage.warning('请先选择收货地址')
+  if (!form.value.buyerName.trim()) return ElMessage.warning('请填写收货人')
+  if (!/^1\d{10}$/.test(form.value.buyerPhone)) return ElMessage.warning('请填写正确的 11 位手机号')
   submitting.value = true
   try {
     const order = await http.post('/customer/cart/checkout', {
       itemIds: selected.value.map((r) => r.id),
-      addressId: form.value.addressId,
-      remark: form.value.remark
+      buyerName: form.value.buyerName.trim(),
+      buyerPhone: form.value.buyerPhone,
+      address: form.value.address,
+      remark: form.value.remark,
+      addressId: addressId.value || null
     })
     checkoutVisible.value = false
-    ElMessage.success(`下单成功，订单号 ${order.orderNo}，请在订单中完成支付`)
+    ElMessage.success(`下单成功，订单号 ${order.orderNo}，请完成支付`)
     router.push('/customer/orders')
   } catch (e) {
     /* 拦截器已提示错误 */
@@ -213,7 +237,20 @@ async function submitOrder() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  // 智能体返回的 continue_url 会带 acp_cart 参数：先把对话中的购物车同步进来
+  const acpCart = route.query.acp_cart
+  if (acpCart) {
+    try {
+      await http.post('/customer/cart/sync-from-agent', { cartId: acpCart })
+      ElMessage.success('已把智能体为你挑选的商品加入购物车')
+    } catch (e) {
+      /* 拦截器已提示 */
+    }
+    router.replace({ path: '/cart' })
+  }
+  await load()
+})
 </script>
 
 <style scoped>
@@ -233,10 +270,8 @@ onMounted(load)
 .empty-icon { font-size: 48px; }
 .empty h2 { margin: 14px 0 10px; color: #2b2622; }
 .empty p { color: #6b625b; font-size: 14px; margin-bottom: 16px; }
+.addr-row { display: flex; align-items: center; gap: 10px; width: 100%; }
 .checkout-items { width: 100%; font-size: 13px; color: #5c534c; }
 .checkout-item { display: flex; justify-content: space-between; padding: 4px 0; }
 .checkout-total { margin-top: 6px; text-align: right; font-weight: 700; color: #b85042; }
-.addr-field { width: 100%; }
-.no-addr { font-size: 13px; color: #8a8178; }
-.manage { margin-top: 4px; }
 </style>

@@ -8,20 +8,14 @@ import com.mall.entity.enums.ProductStatus;
 import com.mall.repository.ProductRepository;
 import com.mall.repository.PurchaseIntentRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 /**
  * 商品服务（升级版：多商品 + 二级分类 + 库存）。
